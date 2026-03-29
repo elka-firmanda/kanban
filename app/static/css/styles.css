@@ -1,0 +1,298 @@
+/* Kanban Agent Orchestrator - Custom Styles */
+
+/* Base resets */
+* {
+    box-sizing: border-box;
+}
+
+/* Kanban Board Specific Styles */
+.kanban-board {
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    padding-bottom: 1rem;
+}
+
+.kanban-column {
+    min-width: 300px;
+    background-color: #f3f4f6;
+    border-radius: 0.5rem;
+    padding: 1rem;
+}
+
+.kanban-column-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem;
+    background-color: #e5e7eb;
+    border-radius: 0.375rem;
+    margin-bottom: 0.75rem;
+}
+
+.kanban-column-title {
+    font-weight: 600;
+    color: #374151;
+    text-transform: capitalize;
+}
+
+/* Task Cards */
+.task-card {
+    background: white;
+    border-radius: 0.5rem;
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.task-card:hover {
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    transform: translateY(-2px);
+}
+
+/* Status Borders */
+.status-backlog {
+    border-left: 4px solid #6b7280;
+}
+
+.status-ready {
+    border-left: 4px solid #3b82f6;
+}
+
+.status-in_progress {
+    border-left: 4px solid #f59e0b;
+}
+
+.status-review {
+    border-left: 4px solid #8b5cf6;
+}
+
+.status-blocked {
+    border-left: 4px solid #ef4444;
+}
+
+.status-done {
+    border-left: 4px solid #10b981;
+}
+
+/* Priority Badges */
+.priority-low {
+    background-color: #9ca3af;
+    color: white;
+}
+
+.priority-medium {
+    background-color: #3b82f6;
+    color: white;
+}
+
+.priority-high {
+    background-color: #f59e0b;
+    color: white;
+}
+
+.priority-critical {
+    background-color: #ef4444;
+    color: white;
+}
+
+/* Agent Avatars */
+.agent-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: white;
+    border: 2px solid white;
+}
+
+.agent-avatar-group {
+    display: flex;
+}
+
+.agent-avatar-group .agent-avatar {
+    margin-left: -8px;
+}
+
+.agent-avatar-group .agent-avatar:first-child {
+    margin-left: 0;
+}
+
+/* WebSocket Indicator */
+.ws-indicator {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+}
+
+.ws-connected {
+    background-color: #10b981;
+    animation: pulse 2s infinite;
+}
+
+.ws-disconnected {
+    background-color: #ef4444;
+}
+
+@keyframes pulse {
+    0% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+    }
+    70% {
+        box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+    }
+}
+
+/* Activity Feed Animations */
+.activity-item {
+    animation: slideIn 0.3s ease-out;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateX(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+/* Progress Bars */
+.progress-bar {
+    background-color: #e5e7eb;
+    border-radius: 9999px;
+    height: 0.5rem;
+    overflow: hidden;
+}
+
+.progress-bar-fill {
+    height: 100%;
+    border-radius: 9999px;
+    transition: width 0.3s ease;
+}
+
+/* Timeline/Gantt Styles */
+.gantt-row {
+    display: flex;
+    align-items: center;
+    padding: 0.75rem;
+    border-bottom: 1px solid #e5e7eb;
+}
+
+.gantt-bar {
+    height: 1.5rem;
+    border-radius: 0.25rem;
+    position: relative;
+    transition: all 0.3s ease;
+}
+
+.gantt-bar:hover {
+    filter: brightness(1.1);
+}
+
+/* Modal Styles */
+.modal-overlay {
+    background-color: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(4px);
+}
+
+/* Dashboard Stats */
+.stat-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+}
+
+/* Scrollbar Styles */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #a8a8a8;
+}
+
+/* Loading States */
+.loading {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.loading-spinner {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Drag and Drop (if implemented later) */
+.dragging {
+    opacity: 0.5;
+    cursor: grabbing;
+}
+
+.drag-over {
+    background-color: #dbeafe;
+    border: 2px dashed #3b82f6;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 768px) {
+    .kanban-board {
+        flex-direction: column;
+    }
+    
+    .kanban-column {
+        min-width: 100%;
+    }
+    
+    .agent-panel {
+        position: static;
+        width: 100%;
+        margin-top: 1rem;
+    }
+}
+
+/* Print Styles */
+@media print {
+    .no-print {
+        display: none !important;
+    }
+    
+    .agent-panel {
+        display: none;
+    }
+}

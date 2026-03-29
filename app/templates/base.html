@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Kanban Agent Orchestrator{% endblock %}</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- HTMX -->
+    <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+    
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    
+    <!-- Custom Styles -->
+    <style>
+        .kanban-column {
+            min-height: 400px;
+        }
+        
+        .task-card {
+            transition: all 0.2s ease;
+        }
+        
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        .status-backlog { border-left: 4px solid #6b7280; }
+        .status-ready { border-left: 4px solid #3b82f6; }
+        .status-in_progress { border-left: 4px solid #f59e0b; }
+        .status-review { border-left: 4px solid #8b5cf6; }
+        .status-blocked { border-left: 4px solid #ef4444; }
+        .status-done { border-left: 4px solid #10b981; }
+        
+        .agent-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+            color: white;
+        }
+        
+        .priority-low { background-color: #6b7280; }
+        .priority-medium { background-color: #3b82f6; }
+        .priority-high { background-color: #f59e0b; }
+        .priority-critical { background-color: #ef4444; }
+        
+        /* WebSocket indicator */
+        .ws-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 5px;
+        }
+        
+        .ws-connected { background-color: #10b981; }
+        .ws-disconnected { background-color: #ef4444; }
+        
+        /* Activity feed animation */
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        .activity-item {
+            animation: slideIn 0.3s ease;
+        }
+    </style>
+    
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-gray-100 text-gray-800" x-data="kanbanApp()">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <a href="/" class="text-xl font-bold text-indigo-600">
+                        Kanban Agent Orchestrator
+                    </a>
+                    <div class="ml-10 flex space-x-4">
+                        <a href="/board" class="px-3 py-2 rounded-md text-sm font-medium {% if request.url.path == '/board' %}bg-gray-100{% endif %}">
+                            Board
+                        </a>
+                        <a href="/board/dashboard" class="px-3 py-2 rounded-md text-sm font-medium {% if request.url.path == '/board/dashboard' %}bg-gray-100{% endif %}">
+                            Dashboard
+                        </a>
+                        <a href="/board/timeline" class="px-3 py-2 rounded-md text-sm font-medium {% if request.url.path == '/board/timeline' %}bg-gray-100{% endif %}">
+                            Timeline
+                        </a>
+                    </div>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <!-- WebSocket Status -->
+                    <div class="flex items-center text-sm text-gray-600">
+                        <span class="ws-indicator" :class="wsConnected ? 'ws-connected' : 'ws-disconnected'"></span>
+                        <span x-text="wsConnected ? 'Live' : 'Offline'"></span>
+                    </div>
+                    
+                    <!-- Agent Count -->
+                    <div class="text-sm text-gray-600">
+                        <span x-text="activeAgents"></span> agents active
+                    </div>
+                    
+                    <!-- Create Task Button -->
+                    <button 
+                        @click="showNewTaskModal = true"
+                        class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-md text-sm font-medium">
+                        + New Task
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {% block content %}{% endblock %}
+    </main>
+    
+    <!-- New Task Modal -->
+    <div 
+        x-show="showNewTaskModal" 
+        x-cloak
+        class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
+        @click.self="showNewTaskModal = false">
+        <div class="bg-white rounded-lg shadow-xl p-6 w-full max-w-lg">
+            <h2 class="text-lg font-semibold mb-4">Create New Task</h2>
+            
+            <form 
+                hx-post="/api/tasks/"
+                hx-swap="none"
+                @submit="showNewTaskModal = false; $event.target.reset()"
+                class="space-y-4">
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Title</label>
+                    <input 
+                        type="text" 
+                        name="title" 
+                        required
+                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm border p-2">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Description</label>
+                    <textarea 
+                        name="description" 
+                        rows="3"
+                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm border p-2"></textarea>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Type</label>
+                        <select name="task_type" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm border p-2">
+                            <option value="story">Story</option>
+                            <option value="epic">Epic</option>
+                            <option value="subtask">Subtask</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Priority</label>
+                        <select name="priority" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm border p-2">
+                            <option value="low">Low</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="high">High</option>
+                            <option value="critical">Critical</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Estimated Hours</label>
+                    <input 
+                        type="number" 
+                        name="estimated_hours" 
+                        min="0" 
+                        step="0.5"
+                        class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm border p-2">
+                </div>
+                
+                <div class="flex justify-end space-x-3 pt-4">
+                    <button 
+                        type="button"
+                        @click="showNewTaskModal = false"
+                        class="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-50">
+                        Cancel
+                    </button>
+                    <button 
+                        type="submit"
+                        class="px-4 py-2 bg-indigo-600 text-white rounded-md text-sm font-medium hover:bg-indigo-700">
+                        Create Task
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Global Alpine.js Data -->
+    <script>
+        function kanbanApp() {
+            return {
+                showNewTaskModal: false,
+                wsConnected: false,
+                activeAgents: {{ agents | length }},
+                
+                init() {
+                    this.initWebSocket();
+                },
+                
+                initWebSocket() {
+                    const wsUrl = `ws://${window.location.host}/ws`;
+                    const ws = new WebSocket(wsUrl);
+                    
+                    ws.onopen = () => {
+                        this.wsConnected = true;
+                        console.log('WebSocket connected');
+                    };
+                    
+                    ws.onclose = () => {
+                        this.wsConnected = false;
+                        console.log('WebSocket disconnected');
+                        // Reconnect after 3 seconds
+                        setTimeout(() => this.initWebSocket(), 3000);
+                    };
+                    
+                    ws.onerror = (error) => {
+                        console.error('WebSocket error:', error);
+                    };
+                    
+                    ws.onmessage = (event) => {
+                        const message = JSON.parse(event.data);
+                        this.handleWebSocketMessage(message);
+                    };
+                },
+                
+                handleWebSocketMessage(message) {
+                    console.log('Received:', message);
+                    
+                    if (message.type === 'task_update') {
+                        // Trigger HTMX refresh
+                        document.body.dispatchEvent(new Event('task-updated'));
+                    } else if (message.type === 'activity') {
+                        // Could show toast notification
+                        console.log('Activity:', message.data.description);
+                    }
+                }
+            }
+        }
+    </script>
+    
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>
